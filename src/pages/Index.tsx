@@ -1,4 +1,3 @@
-import { Footer } from "@/components/Footer";
 import { PromptGeneratorWizard } from "@/components/PromptGeneratorWizard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -49,8 +48,6 @@ const Index = () => {
         
         <PromptGeneratorWizard />
       </div>
-      
-      <Footer />
     </div>
   );
 };
