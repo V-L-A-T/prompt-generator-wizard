@@ -1,0 +1,27 @@
+# Multi-stage build
+FROM node:18-alpine AS builder
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+
+COPY . .
+RUN npm run build
+
+# Production stage with Apache
+FROM httpd:2.4-alpine
+
+# Copy built files
+COPY --from=builder /app/dist/ /usr/local/apache2/htdocs/
+
+# Copy Apache configuration
+COPY apache.conf /usr/local/apache2/conf/httpd.conf
+
+# Enable mod_rewrite and mod_deflate
+RUN sed -i 's/#LoadModule rewrite_module/LoadModule rewrite_module/' /usr/local/apache2/conf/httpd.conf
+RUN sed -i 's/#LoadModule deflate_module/LoadModule deflate_module/' /usr/local/apache2/conf/httpd.conf
+RUN sed -i 's/#LoadModule headers_module/LoadModule headers_module/' /usr/local/apache2/conf/httpd.conf
+
+EXPOSE 80
+
+CMD ["httpd-foreground"]
