@@ -80,7 +80,7 @@ export const ThemeToggle = () => {
         <Button
           variant="outline"
           size="sm"
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 border-green-700 text-green-400 hover:bg-green-900 hover:text-green-300"
         >
           {getThemeIcon()}
           <span className="hidden sm:inline">{getThemeLabel()}</span>
