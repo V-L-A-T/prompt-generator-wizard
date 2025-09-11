@@ -23,22 +23,22 @@ export const PromptPreview = ({ promptText }: PromptPreviewProps) => {
   };
 
   return (
-    <Card className="sticky top-8 border-green-800">
+    <Card className="sticky top-8">
       <CardHeader>
-        <CardTitle className="flex items-center justify-between text-lg text-green-300">
+        <CardTitle className="flex items-center justify-between text-lg">
           <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-yellow-400" />
+            <FileText className="w-5 h-5 text-blue-500" />
             Anteprima Prompt
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={handleCopy}
-            className="flex items-center gap-2 border-green-700 text-green-400 hover:bg-green-900 hover:text-green-300"
+            className="flex items-center gap-2"
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4 text-green-400" />
+                <Check className="w-4 h-4 text-green-600" />
                 Copiato!
               </>
             ) : (
@@ -51,7 +51,7 @@ export const PromptPreview = ({ promptText }: PromptPreviewProps) => {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <pre className="whitespace-pre-wrap text-sm text-green-300 bg-gray-800 p-4 rounded border max-h-[60vh] overflow-y-auto">
+        <pre className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 p-4 rounded-md border max-h-[60vh] overflow-y-auto">
           {promptText}
         </pre>
       </CardContent>
