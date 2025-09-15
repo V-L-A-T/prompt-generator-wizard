@@ -31,7 +31,7 @@ const Index = () => {
             Crea Prompt Professionali per l'IA
           </h2>
           <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-            Utilizza il mio wizard guidato per creare prompt ottimizzati che sfruttano 
+            Utilizza questo wizard guidato per creare prompt ottimizzati che sfruttano 
             le tecniche avanzate di prompting per ottenere risultati migliori dall'intelligenza artificiale.
           </p>
         </div>
