@@ -1591,7 +1591,7 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
     return descriptions[technique] || "Tecnica avanzata di prompting";
   };
 
-  const getTechniqueUseCase = (technique: string): string => {
+  const getTechnureUseCase = (technique: string): string => {
     const useCases: Record<string, string> = {
       "Chain-of-Thought": "Problemi matematici, analisi logiche, decisioni complesse",
       "Few-Shot": "Formati specifici, stili creativi, compiti con esempi chiari",
