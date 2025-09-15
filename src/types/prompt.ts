@@ -12,4 +12,5 @@ export interface SavedPrompt {
   data: FormData;
   createdAt: string;
   updatedAt: string;
+  tags: string[];
 }
