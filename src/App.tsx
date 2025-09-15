@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Index from './pages/Index';
+import { BugReportButton } from './components/BugReportButton';
 
 function App() {
   return (
@@ -11,7 +12,7 @@ function App() {
               <h1 className="text-xl font-bold">Prompt Generator Wizard</h1>
             </div>
             <div className="flex items-center space-x-4">
-              {/* Theme toggle button removed */}
+              <BugReportButton />
             </div>
           </div>
         </header>
