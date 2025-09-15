@@ -11,7 +11,7 @@ const Index = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <img 
-                src="/riccait-logo.png" 
+                src="https://www.ricca-it.com/static/static/assets/riccait-logo.png" 
                 alt="Ricca-IT Logo" 
                 className="h-8 w-auto"
               />
