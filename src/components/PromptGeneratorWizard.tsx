@@ -9,7 +9,7 @@ export function PromptGeneratorWizard() {
     role: "",
     context: "",
     task: "",
-    format: "",
+    format: [],
     constraints: "",
   });
 
