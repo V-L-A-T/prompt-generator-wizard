@@ -10,9 +10,13 @@ const Index = () => {
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="text-2xl">🧠</span>
+              <img 
+                src="/riccait-logo.png" 
+                alt="Ricca-IT Logo" 
+                className="h-8 w-auto"
+              />
               <h1 className="text-xl font-bold text-black dark:text-white">
-                Prompt Generator Wizard
+                Arianna Prompt Generator
               </h1>
             </div>
             <ThemeToggle />
