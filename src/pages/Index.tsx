@@ -1,7 +1,6 @@
 import { PromptGeneratorWizard } from "@/components/PromptGeneratorWizard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
-import { Bug } from "lucide-react";
 
 const Index = () => {
   return (
@@ -16,20 +15,7 @@ const Index = () => {
                 Prompt Generator Wizard
               </h1>
             </div>
-            <div className="flex items-center gap-2">
-              <Button asChild variant="outline" size="sm" className="border-black text-black hover:bg-gray-100 hover:text-black dark:border-white dark:text-white dark:hover:bg-gray-800 dark:hover:text-white">
-                <a
-                  href="mailto:valentino.laterra@gmail.com?subject=Bug%20Report%20for%20Prompt%20Generator"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2"
-                >
-                  <Bug className="w-4 h-4" />
-                  <span className="hidden sm:inline">Segnala un bug</span>
-                </a>
-              </Button>
-              <ThemeToggle />
-            </div>
+            <ThemeToggle />
           </div>
         </div>
       </div>
