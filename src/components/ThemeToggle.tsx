@@ -68,9 +68,9 @@ export const ThemeToggle = () => {
       case 'dark':
         return 'Scuro';
       case 'system':
-        return 'Sistema';
+        return 'Tema';
       default:
-        return 'Sistema';
+        return 'Tema';
     }
   };
 
