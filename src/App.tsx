@@ -1,4 +1,3 @@
-import { ThemeToggle } from "./components/ThemeToggle";
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Index from './pages/Index';
 
@@ -12,7 +11,7 @@ function App() {
               <h1 className="text-xl font-bold">Prompt Generator Wizard</h1>
             </div>
             <div className="flex items-center space-x-4">
-              <ThemeToggle />
+              {/* Theme toggle button removed */}
             </div>
           </div>
         </header>
