@@ -1,6 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Index from './pages/Index';
-import { BugReportButton } from './components/BugReportButton';
 
 function App() {
   return (
@@ -10,9 +9,6 @@ function App() {
           <div className="container flex h-16 items-center justify-between py-4">
             <div className="mr-4 hidden md:flex">
               <h1 className="text-xl font-bold">Prompt Generator Wizard</h1>
-            </div>
-            <div className="flex items-center space-x-4">
-              <BugReportButton />
             </div>
           </div>
         </header>
