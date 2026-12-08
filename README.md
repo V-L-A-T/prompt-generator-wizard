@@ -45,10 +45,6 @@ Un wizard interattivo e professionale per creare prompt ottimizzati per l'intell
 - 📱 **Design Responsive**: Ottimizzato per tutti i dispositivi
 - ⚡ **Performance**: Caricamento veloce e fluido
 
-## 🚀 Demo Live
-
-[**Prova il Prompt Generator Wizard →**](https://prompt-generator-wizard.vercel.app)
-
 ## 📸 Screenshots
 
 ### Wizard Guidato
@@ -73,7 +69,7 @@ Un wizard interattivo e professionale per creare prompt ottimizzati per l'intell
 
 ```bash
 # Clona il repository
-git clone https://github.com/valentinolaterra/prompt-generator-wizard.git
+git clone https://github.com/V-L-A-T/prompt-generator-wizard.git
 cd prompt-generator-wizard
 
 # Installa le dipendenze
@@ -189,9 +185,9 @@ Questo progetto è rilasciato sotto licenza MIT. Vedi il file [LICENSE](LICENSE)
 
 ## 👥 Autore
 
-- **Valentino La Terra** - *Full Stack Developer & AI Enthusiast* - [@valentinolaterra](https://github.com/valentinolaterra)
+- **Valentino La Terra** - *Full Stack Developer & AI Enthusiast* - [@V-L-A-T](https://github.com/V-L-A-T)
 - 💼 LinkedIn: [Valentino La Terra](https://www.linkedin.com/in/valentino-la-terra/)
-- 🌐 Portfolio: [valentinolaterra.dev](https://valentinolaterra.dev)
+- 🌐 Portfolio: [V-L-A-T.dev](https://V-L-A-T.dev)
 
 ## 🙏 Ringraziamenti
 
@@ -205,12 +201,11 @@ Questo progetto è rilasciato sotto licenza MIT. Vedi il file [LICENSE](LICENSE)
 
 - 📧 Email: valentino.laterra@gmail.com
 - 💼 LinkedIn: [Valentino La Terra](https://www.linkedin.com/in/valentino-la-terra/)
-- 🐛 Issues: [GitHub Issues](https://github.com/valentinolaterra/prompt-generator-wizard/issues)
-- 🌐 Portfolio: [valentinolaterra.dev](https://valentinolaterra.dev)
+- 🐛 Issues: [GitHub Issues](https://github.com/V-L-A-T/prompt-generator-wizard/issues)
+- 🌐 Portfolio: [V-L-A-T.dev](https://V-L-A-T.dev)
 
 ## 🔗 Link Utili
 
-- [Demo Live](https://prompt-generator-wizard.vercel.app)
 - [Documentazione Completa](docs/)
 - [Guida Contributi](docs/CONTRIBUTING.md)
 - [Guida Deployment](docs/DEPLOYMENT.md)
@@ -219,8 +214,8 @@ Questo progetto è rilasciato sotto licenza MIT. Vedi il file [LICENSE](LICENSE)
 
 <div align="center">
 
-**[⭐ Metti una stella se ti piace il progetto!](https://github.com/valentinolaterra/prompt-generator-wizard)**
+**[⭐ Metti una stella se ti piace il progetto!](https://github.com/V-L-A-T/prompt-generator-wizard)**
 
-Made with ❤️ by [Valentino La Terra](https://github.com/valentinolaterra)
+Made with ❤️ by [Valentino La Terra](https://github.com/V-L-A-T)
 
 </div>
