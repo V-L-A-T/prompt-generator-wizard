@@ -4,6 +4,29 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Copy, Download, Share2, Check, FileText, Code } from "lucide-react";
 import { FormData } from "@/types/prompt";
 import { showSuccess, showError } from "@/utils/toast";
+import { copyText } from "@/lib/clipboard";
+
+const slugify = (text: string) => {
+  const slug = text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/g, "");
+  return slug || "prompt";
+};
+
+const timestamp = () => {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+};
+
+const PROMPT_STYLE_LABELS: Record<FormData["promptStyle"], string> = {
+  plain: "Testo",
+  xml: "Delimitatori XML",
+  markdown: "Markdown",
+};
 
 interface ExportOptionsProps {
   prompt: string;
@@ -13,13 +36,19 @@ interface ExportOptionsProps {
 export const ExportOptions = ({ prompt, formData }: ExportOptionsProps) => {
   const [copiedFormat, setCopiedFormat] = useState<string | null>(null);
 
+  const buildFilename = (extension: string) => {
+    const source = formData.role || formData.task;
+    const slug = source ? slugify(source) : "";
+    return `prompt-${slug ? `${slug}-` : ""}${timestamp()}.${extension}`;
+  };
+
   const handleCopy = async (text: string, format: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+    const success = await copyText(text);
+    if (success) {
       setCopiedFormat(format);
       showSuccess(`${format} copiato negli appunti!`);
       setTimeout(() => setCopiedFormat(null), 2000);
-    } catch (err) {
+    } else {
       showError("Errore durante la copia negli appunti");
     }
   };
@@ -51,7 +80,13 @@ export const ExportOptions = ({ prompt, formData }: ExportOptionsProps) => {
         format: formData.format,
         style: formData.style,
         tone: formData.tone,
+        length: formData.length,
+        mustInclude: formData.mustInclude,
+        avoid: formData.avoid,
+        consider: formData.consider,
         techniques: formData.techniques,
+        promptStyle: formData.promptStyle,
+        customFields: formData.customFields,
         parameters: {
           temperature: formData.temperature,
           maxTokens: formData.maxTokens,
@@ -84,6 +119,7 @@ ${formData.task || 'Non specificato'}
 - **Stile**: ${formData.style.join(', ') || 'Non specificato'}
 - **Tono**: ${formData.tone.join(', ') || 'Non specificato'}
 - **Tecniche**: ${formData.techniques.join(', ') || 'Nessuna'}
+- **Struttura prompt**: ${PROMPT_STYLE_LABELS[formData.promptStyle] ?? 'Testo'}
 
 ## Parametri Modello
 - **Temperature**: ${formData.temperature}
@@ -109,18 +145,17 @@ ${formData.verificationChecks.map(check => `- [ ] ${check}`).join('\n')}
       try {
         await navigator.share({
           title: 'Prompt Generato',
-          text: 'Ecco il prompt che ho creato:',
-          url: window.location.href
+          text: prompt
         });
         showSuccess("Condivisione completata!");
-      } catch (err) {
-        // Fallback alla copia negli appunti
-        handleCopy(prompt, "Prompt");
+        return;
+      } catch (error) {
+        // Se l'utente annulla il dialogo di condivisione non si copia nulla.
+        if (error instanceof Error && error.name === "AbortError") return;
+        // Per altri errori si prova il fallback: copia negli appunti.
       }
-    } else {
-      // Fallback alla copia negli appunti
-      handleCopy(prompt, "Prompt");
     }
+    await handleCopy(prompt, "Prompt");
   };
 
   return (
@@ -183,7 +218,7 @@ ${formData.verificationChecks.map(check => `- [ ] ${check}`).join('\n')}
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => handleDownload(generateJSON(), 'prompt.json', 'application/json')}
+                  onClick={() => handleDownload(generateJSON(), buildFilename('json'), 'application/json')}
                 >
                   <Download className="w-4 h-4" />
                 </Button>
@@ -220,7 +255,7 @@ ${formData.verificationChecks.map(check => `- [ ] ${check}`).join('\n')}
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => handleDownload(generateMarkdown(), 'prompt.md', 'text/markdown')}
+                  onClick={() => handleDownload(generateMarkdown(), buildFilename('md'), 'text/markdown')}
                 >
                   <Download className="w-4 h-4" />
                 </Button>

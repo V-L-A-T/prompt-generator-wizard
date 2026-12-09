@@ -3,6 +3,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { 
   History, 
   Trash2, 
@@ -18,16 +28,19 @@ import { showSuccess, showError } from "@/utils/toast";
 interface VersionManagerProps {
   currentFormData: FormData;
   onLoadVersion: (data: FormData) => void;
+  /** Cambiando questo valore la libreria viene riletta da localStorage. */
+  refreshToken?: number;
 }
 
-export const VersionManager = ({ currentFormData, onLoadVersion }: VersionManagerProps) => {
+export const VersionManager = ({ currentFormData, onLoadVersion, refreshToken = 0 }: VersionManagerProps) => {
   const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [showLibrary, setShowLibrary] = useState(false);
+  const [promptToDelete, setPromptToDelete] = useState<SavedPrompt | null>(null);
 
   useEffect(() => {
     loadSavedPrompts();
-  }, []);
+  }, [refreshToken]);
 
   const loadSavedPrompts = () => {
     try {
@@ -171,7 +184,7 @@ export const VersionManager = ({ currentFormData, onLoadVersion }: VersionManage
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => deletePrompt(prompt.id)}
+                      onClick={() => setPromptToDelete(prompt)}
                       className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
                       title="Elimina prompt"
                     >
@@ -215,6 +228,35 @@ export const VersionManager = ({ currentFormData, onLoadVersion }: VersionManage
           </div>
         )}
       </div>
+
+      <AlertDialog
+        open={Boolean(promptToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPromptToDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Eliminare questo prompt?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {promptToDelete
+                ? `"${promptToDelete.name}" verrà rimosso dalla libreria. L'operazione non è reversibile.`
+                : "Il prompt verrà rimosso dalla libreria. L'operazione non è reversibile."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (promptToDelete) deletePrompt(promptToDelete.id);
+                setPromptToDelete(null);
+              }}
+            >
+              Elimina
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

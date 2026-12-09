@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,10 +12,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
+  DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   ChevronLeft,
   ChevronRight,
@@ -44,43 +57,70 @@ import { VersionManager } from "@/components/VersionManager";
 import { TemplateSelector } from "@/components/TemplateSelector";
 import { ExportOptions } from "@/components/ExportOptions";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { FormData } from "@/types/prompt";
+import { FormData, EMPTY_FORM_DATA } from "@/types/prompt";
 import { PromptTemplate } from "@/data/templates";
+import {
+  TECHNIQUES,
+  TECHNIQUE_CATEGORY_LABELS,
+  TECHNIQUE_CATEGORY_ORDER,
+  getTechnique,
+  type Technique,
+} from "@/data/techniques";
 import { showSuccess, showError } from "@/utils/toast";
+import { copyText } from "@/lib/clipboard";
+import { buildPrompt } from "@/lib/prompt";
+import { clearDraft, formatDraftTime, isFormDataEmpty, loadDraft, saveDraft } from "@/lib/draft";
 import { PromptPreview } from "@/components/PromptPreview";
 
+const makeId = (): string =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 export const PromptGeneratorWizard = () => {
-  const [currentStep, setCurrentStep] = useState(1);
+  const [initialDraft] = useState(() => loadDraft());
+  const [currentStep, setCurrentStep] = useState(() => initialDraft?.currentStep ?? 1);
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
   const [appliedTemplate, setAppliedTemplate] = useState<PromptTemplate | null>(null);
   const [copied, setCopied] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
-  const [formData, setFormData] = useState<FormData>({
-    role: "",
-    context: "",
-    task: "",
-    format: [],
-    style: [],
-    tone: [],
-    length: "",
-    mustInclude: "",
-    avoid: "",
-    consider: "",
-    temperature: 0.7,
-    maxTokens: 1000,
-    stopSequences: "",
-    topP: 1,
-    techniques: [],
-    exampleInput: "",
-    exampleOutput: "",
-    verificationChecks: [
-      "Hai compreso il testo/compito",
-      "Hai rispettato vincoli e formato output",
-      "Il risultato è coerente e pulito",
-      "Non ci sono errori o allucinazioni",
-    ],
-    customFields: [],
-  });
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(() =>
+    initialDraft ? formatDraftTime(initialDraft.savedAt) : null
+  );
+  const [libraryVersion, setLibraryVersion] = useState(0);
+  const [formData, setFormData] = useState<FormData>(() =>
+    initialDraft?.formData ?? {
+      ...EMPTY_FORM_DATA,
+      verificationChecks: [...EMPTY_FORM_DATA.verificationChecks],
+    }
+  );
+  const [checkIds, setCheckIds] = useState<string[]>(() =>
+    (initialDraft?.formData ?? EMPTY_FORM_DATA).verificationChecks.map(() => makeId())
+  );
+
+  const promptText = useMemo(() => buildPrompt(formData), [formData]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (isFormDataEmpty(formData)) {
+        clearDraft();
+        setDraftSavedAt(null);
+        return;
+      }
+      const savedAt = saveDraft(currentStep, formData);
+      if (savedAt) setDraftSavedAt(formatDraftTime(savedAt));
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [currentStep, formData]);
+
+  useEffect(() => {
+    const length = formData.verificationChecks.length;
+    setCheckIds((prev) => {
+      if (prev.length === length) return prev;
+      if (prev.length > length) return prev.slice(0, length);
+      return [...prev, ...Array.from({ length: length - prev.length }, () => makeId())];
+    });
+  }, [formData.verificationChecks.length]);
 
   const steps = [
     "Ruolo & Contesto",
@@ -131,71 +171,60 @@ export const PromptGeneratorWizard = () => {
     "Divulgativo",
   ];
 
-  const techniqueOptions = [
-    "Chain-of-Thought",
-    "Few-Shot",
-    "Zero-Shot",
-    "Role-Playing",
-    "Self-Consistency",
-    "Generated Knowledge",
-    "Complexity-Based",
-    "Tree of Thoughts",
-    "Retrieval Augmented",
-    "Step-by-Step",
+  const promptStyleOptions: Array<{ value: FormData["promptStyle"]; label: string }> = [
+    { value: "plain", label: "Testo" },
+    { value: "xml", label: "Delimitatori XML" },
+    { value: "markdown", label: "Markdown" },
   ];
 
-  const generatePromptText = () => {
-    return `PROMPT COMPLETO PER INTELLIGENZA ARTIFICIALE
-
-DEFINIZIONE DEL RUOLO
-Sei un/una ${formData.role || '[RUOLO NON SPECIFICATO]'}. Questo ruolo definisce la tua expertise e il punto di vista da cui affronterai il compito.
-
-CONTESTO OPERATIVO
-L'attività si svolge nel seguente scenario: ${formData.context || '[CONTESTO NON SPECIFICATO]'}. È importante che tu comprenda questo ambiente per fornire risposte pertinenti e contestualizzate.
-
-COMPITO PRINCIPALE
-Il tuo compito specifico è: ${formData.task || '[COMPITO NON SPECIFICATO]'}. Concentrati su questo obiettivo principale e assicurati che ogni parte della tua risposta contribuisca al suo raggiungimento.
-
-FORMATO DELLA RISPOSTA
-${formData.format.length > 0 ? `La tua risposta deve seguire questi formati:\n${formData.format.map((f, i) => `${i + 1}. ${f}`).join('\n')}` : 'Non è stato specificato un formato particolare per la risposta.'}
-
-STILE E TONO
-${formData.style.length > 0 || formData.tone.length > 0 ? `Adotta le seguenti caratteristiche stilistiche:\n${formData.style.map(s => `- Stile: ${s}`).join('\n')}\n${formData.tone.map(t => `- Linguaggio: ${t}`).join('\n')}` : 'Non sono state specificate preferenze particolari per stile e tono.'}
-
-VINCOLI E REQUISITI SPECIFICI
-${formData.length ? `Lunghezza richiesta: ${formData.length}` : ''}
-${formData.mustInclude ? `\nElementi da includere obbligatoriamente: ${formData.mustInclude}` : ''}
-${formData.avoid ? `\nEvita assolutamente: ${formData.avoid}` : ''}
-${formData.consider ? `\nTieni presente che: ${formData.consider}` : ''}
-
-PARAMETRI TECNICI DEL MODELLO
-Temperature impostata a ${formData.temperature}
-Lunghezza massima: ${formData.maxTokens} token
-${formData.topP !== 1 ? `Top P: ${formData.topP}` : ''}
-${formData.stopSequences ? `Sequenze di stop: ${formData.stopSequences}` : ''}
-
-TECNICHE DI PROMPTING APPLICATE
-${formData.techniques.length > 0 ? `Questo prompt utilizza le seguenti tecniche:\n${formData.techniques.map(tech => `- ${tech}`).join('\n')}` : 'Non sono state specificate tecniche particolari di prompting.'}
-
-ESEMPI DI RIFERIMENTO
-${formData.exampleInput ? `Esempio di input: ${formData.exampleInput}` : 'Nessun esempio di input fornito.'}
-${formData.exampleOutput ? `Esempio di output atteso: ${formData.exampleOutput}` : 'Nessun esempio di output fornito.'}
-
-CHECKLIST DI VERIFICA FINALE
-Prima di fornire la tua risposta, verifica che:
-${formData.verificationChecks.map(check => `- ${check}`).join('\n')}
-
-ISTRUZIONI FINALI
-Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni fornite.`;
-  };
+  const promptStyleHelp: Array<{
+    value: FormData["promptStyle"];
+    title: string;
+    when: string;
+    pro: string;
+    contro: string;
+    example: string;
+    exampleLabel: string;
+  }> = [
+    {
+      value: "plain",
+      title: "Testo semplice",
+      when: "chat generiche, modelli piccoli, prompt brevi",
+      pro: "massima compatibilità",
+      contro: "le sezioni lunghe si perdono",
+      example:
+        "DEFINIZIONE DEL RUOLO\nSei un analista finanziario senior con 10 anni di esperienza in PMI manifatturiere.",
+      exampleLabel: "Esempio di prompt in testo semplice",
+    },
+    {
+      value: "xml",
+      title: "Delimitatori XML",
+      when: "Claude e modelli che rispettano i tag, prompt lunghi con molte sezioni, quando il modello ignora le istruzioni",
+      pro: "sezioni non ambigue, parsing affidabile",
+      contro: "più verboso, alcuni modelli piccoli lo ignorano",
+      example:
+        "<ruolo>\nSei un analista finanziario senior con 10 anni di esperienza in PMI manifatturiere.\n</ruolo>\n<compito>\nAnalizza il bilancio e indica i 3 rischi principali.\n</compito>",
+      exampleLabel: "Esempio di prompt con delimitatori XML",
+    },
+    {
+      value: "markdown",
+      title: "Markdown",
+      when: "output da leggere o pubblicare, note, documentazione, wiki",
+      pro: "leggibile da umani e modelli",
+      contro: "meno rigoroso dell'XML nel delimitare i blocchi",
+      example:
+        "## Definizione del ruolo\nSei un analista finanziario senior con 10 anni di esperienza in PMI manifatturiere.",
+      exampleLabel: "Esempio di prompt in Markdown",
+    },
+  ];
 
   const handleCopyToClipboard = async () => {
-    try {
-      await navigator.clipboard.writeText(generatePromptText());
+    const success = await copyText(promptText);
+    if (success) {
       setCopied(true);
       showSuccess("Prompt copiato negli appunti!");
       setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
+    } else {
       showError("Errore durante la copia negli appunti");
     }
   };
@@ -211,7 +240,7 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
         id: Date.now().toString(),
         name: promptName,
         data: formData,
-        prompt: generatePromptText(),
+        prompt: promptText,
         createdAt: new Date().toISOString(),
         tags: [
           ...formData.techniques,
@@ -225,6 +254,7 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
       localStorage.setItem('promptLibrary', JSON.stringify(savedPrompts));
       
       showSuccess(`Prompt salvato nella libreria come "${promptName}"`);
+      setLibraryVersion((version) => version + 1);
     } catch (err) {
       showError("Errore durante il salvataggio nella libreria");
     }
@@ -232,40 +262,35 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
 
   const handleSelectTemplate = (template: PromptTemplate) => {
     setAppliedTemplate(template);
-    setFormData((prev) => ({
-      ...prev,
+    setFormData({
+      ...EMPTY_FORM_DATA,
+      verificationChecks: [...EMPTY_FORM_DATA.verificationChecks],
       ...template.presets,
-      verificationChecks: [
-        "Hai compreso il testo/compito",
-        "Hai rispettato vincoli e formato output",
-        "Il risultato è coerente e pulito",
-        "Non ci sono errori o allucinazioni",
-      ],
-    }));
+    });
   };
 
   const clearTemplate = () => {
     setAppliedTemplate(null);
-    setFormData((prev) => ({
-      ...prev,
-      role: "",
-      context: "",
-      task: "",
-      format: [],
-      style: [],
-      tone: [],
-      length: "",
-      mustInclude: "",
-      avoid: "",
-      consider: "",
-      temperature: 0.7,
-      maxTokens: 1000,
-      techniques: [],
-    }));
+    setFormData({
+      ...EMPTY_FORM_DATA,
+      verificationChecks: [...EMPTY_FORM_DATA.verificationChecks],
+    });
   };
 
   const nextStep = () => setCurrentStep((s) => Math.min(s + 1, steps.length));
   const prevStep = () => setCurrentStep((s) => Math.max(s - 1, 1));
+
+  const resetWizard = () => {
+    clearDraft();
+    setFormData({
+      ...EMPTY_FORM_DATA,
+      verificationChecks: [...EMPTY_FORM_DATA.verificationChecks],
+    });
+    setAppliedTemplate(null);
+    setCurrentStep(1);
+    setDraftSavedAt(null);
+    showSuccess("Wizard azzerato: puoi ricominciare da zero");
+  };
 
   const toggleArrayItem = (array: string[], item: string, fieldName: keyof FormData) => {
     setFormData((prev) => ({
@@ -300,14 +325,32 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
           <ChevronRight className="w-4 h-4" />
         </Button>
       ) : (
-        <Button
-          onClick={() => window.location.reload()}
-          size="lg"
-          variant="outline"
-          className="flex items-center gap-2"
-        >
-          🔄 Ricomincia
-        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              size="lg"
+              variant="outline"
+              className="flex items-center gap-2"
+            >
+              🔄 Ricomincia
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Ricominciare da zero?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tutte le risposte inserite e la bozza salvata automaticamente verranno
+                cancellate. I prompt già salvati nella libreria restano disponibili.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Annulla</AlertDialogCancel>
+              <AlertDialogAction onClick={resetWizard}>
+                Sì, ricomincia
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </div>
   );
@@ -448,31 +491,21 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
               </div>
             </div>
 
-            <div className="group">
-              <Label htmlFor="task" className="flex items-center gap-2 text-base font-medium mb-2">
-                <Edit3 className="w-4 h-4 text-orange-500" />
-                Compito
-              </Label>
-              <textarea
-                id="task"
-                className="w-full p-3 border-2 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-300 dark:border-gray-600 transition-all duration-200 focus:border-orange-500 dark:focus:border-orange-400 focus:ring-2 focus:ring-orange-200 dark:focus:ring-orange-800 hover:border-gray-400 dark:hover:border-gray-500"
-                rows={3}
-                value={formData.task}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, task: e.target.value }))
-                }
-                placeholder="Cosa deve fare l'IA? Sii specifico e dettagliato..."
-              />
-              <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-800 rounded text-sm transition-colors duration-200">
-                <p className="font-medium mb-1">✅ Esempi di compiti ben definiti:</p>
-                <ul className="text-gray-600 dark:text-gray-400 space-y-1">
-                  <li>• Scrivi una email di follow-up per clienti che hanno abbandonato il carrello</li>
-                  <li>• Analizza i dati di vendita Q3 e identifica 3 trend principali</li>
-                  <li>• Crea un piano di content marketing per il lancio di un nuovo prodotto</li>
-                  <li>• Ottimizza questa landing page per migliorare il tasso di conversione</li>
+            <Card className="border-l-4 border-l-green-500 bg-green-50 dark:bg-green-900/20 transition-colors duration-200">
+              <CardContent className="p-4">
+                <h4 className="font-medium text-green-800 dark:text-green-200 mb-2">
+                  ✅ Ruolo debole vs ruolo efficace
+                </h4>
+                <ul className="space-y-2 text-sm text-green-700 dark:text-green-300">
+                  <li>• <strong>“esperto”</strong> → “analista finanziario senior, 10 anni in PMI manifatturiere”</li>
+                  <li>• <strong>“insegnante”</strong> → “docente di matematica per la scuola secondaria, focus su studenti con DSA”</li>
+                  <li>• <strong>“programmatore”</strong> → “sviluppatore backend Go, manutentore di API ad alto traffico”</li>
                 </ul>
-              </div>
-            </div>
+                <p className="mt-3 text-sm text-green-700 dark:text-green-300">
+                  Un ruolo efficace combina dominio, seniority e contesto d'uso: più è specifico, più la risposta resta pertinente.
+                </p>
+              </CardContent>
+            </Card>
           </div>
         );
 
@@ -714,24 +747,19 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
               <CardContent className="p-4">
                 <h4 className="font-bold text-yellow-800 dark:text-yellow-200 mb-3 flex items-center gap-2">
                   <Lightbulb className="w-5 h-5" />
-                  💡 Combinazioni Efficaci
+                  ✅ Combinazioni efficaci
                 </h4>
-                <div className="grid md:grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p><strong>📧 Email Marketing:</strong></p>
-                    <p className="text-yellow-700 dark:text-yellow-300">Persuasivo + Amichevole + Entusiasta</p>
-                    
-                    <p className="mt-2"><strong>📊 Report Aziendale:</strong></p>
-                    <p className="text-yellow-700 dark:text-yellow-300">Professionale + Informativo + Formale</p>
-                  </div>
-                  <div>
-                    <p><strong>📱 Social Media:</strong></p>
-                    <p className="text-yellow-700 dark:text-yellow-300">Creativo + Amichevole + Semplice</p>
-                    
-                    <p className="mt-2"><strong>📚 Documentazione:</strong></p>
-                    <p className="text-yellow-700 dark:text-yellow-300">Tecnico + Informativo + Divulgativo</p>
-                  </div>
-                </div>
+                <ul className="space-y-2 text-sm text-yellow-700 dark:text-yellow-300">
+                  <li>
+                    <strong>📊 Report aziendale</strong> → Stile: Tecnico · Tono: Formale, Autorevole
+                  </li>
+                  <li>
+                    <strong>🎧 Supporto clienti</strong> → Tono: Divulgativo, Empatico, Semplice
+                  </li>
+                  <li>
+                    <strong>💻 Documentazione dev</strong> → Stile: Tecnico · Tono: Diretto, Neutrale
+                  </li>
+                </ul>
               </CardContent>
             </Card>
           </div>
@@ -871,6 +899,38 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                 </div>
               </CardContent>
             </Card>
+
+            <Card className="border-l-4 border-l-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 transition-colors duration-200">
+              <CardContent className="p-4">
+                <h4 className="font-bold text-emerald-800 dark:text-emerald-200 mb-3 flex items-center gap-2">
+                  <Info className="w-5 h-5" />
+                  📋 Esempi pronti da copiare
+                </h4>
+                <div className="grid md:grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <p className="font-medium text-emerald-800 dark:text-emerald-200">Da includere</p>
+                    <ul className="mt-1 space-y-1 text-emerald-700 dark:text-emerald-300">
+                      <li>• “almeno 3 esempi concreti”</li>
+                      <li>• “una tabella riassuntiva finale”</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="font-medium text-emerald-800 dark:text-emerald-200">Da evitare</p>
+                    <ul className="mt-1 space-y-1 text-emerald-700 dark:text-emerald-300">
+                      <li>• “gergo tecnico non spiegato”</li>
+                      <li>• “disclaimer generici”</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="font-medium text-emerald-800 dark:text-emerald-200">Da considerare</p>
+                    <ul className="mt-1 space-y-1 text-emerald-700 dark:text-emerald-300">
+                      <li>• “il lettore è un non esperto”</li>
+                      <li>• “il documento sarà pubblicato sul sito”</li>
+                    </ul>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         );
 
@@ -917,6 +977,7 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                 </div>
                 <Slider
                   id="temperature"
+                  aria-label="Temperatura"
                   min={0}
                   max={2}
                   step={0.1}
@@ -934,6 +995,12 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                     <li>• <strong>0.8-1.2:</strong> Creativo, risposte più varie e originali</li>
                     <li>• <strong>1.3-2.0:</strong> Molto creativo, può essere incoerente</li>
                   </ul>
+                  <p className="mt-2 font-medium mb-1">🌡️ Esempi di temperatura per uso:</p>
+                  <ul className="text-gray-600 dark:text-gray-400 space-y-1">
+                    <li>• <strong>0.0-0.3:</strong> estrazione di dati, classificazione, risposte fattuali</li>
+                    <li>• <strong>0.4-0.7:</strong> uso bilanciato, quasi tutti i compiti quotidiani</li>
+                    <li>• <strong>0.8-1.2:</strong> brainstorming, creatività, varianti di copy</li>
+                  </ul>
                 </div>
               </div>
 
@@ -949,6 +1016,7 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                 </div>
                 <Slider
                   id="maxTokens"
+                  aria-label="Max tokens"
                   min={50}
                   max={4000}
                   step={50}
@@ -981,6 +1049,7 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                 </div>
                 <Slider
                   id="topP"
+                  aria-label="Top P"
                   min={0.1}
                   max={1}
                   step={0.1}
@@ -1020,6 +1089,12 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                   <p className="text-gray-600 dark:text-gray-400">
                     Testo che indica all'IA di fermarsi. Utile per controllare 
                     esattamente dove termina la risposta. Separa multiple sequenze con virgole.
+                  </p>
+                  <p className="mt-2 text-gray-600 dark:text-gray-400">
+                    Esempio: <code className="rounded bg-gray-200 px-1 font-mono text-xs dark:bg-gray-700">{"\n\n---"}</code> per fermarsi prima di un separatore.
+                  </p>
+                  <p className="mt-1 text-gray-600 dark:text-gray-400">
+                    Temperatura, Top P e sequenze di stop sono impostazioni del runtime: nel prompt generato viaggiano solo come informazione.
                   </p>
                 </div>
               </div>
@@ -1090,42 +1165,166 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                 Seleziona una o più tecniche che si adattano al tuo compito
               </p>
-              <div className="grid gap-4 p-4 border-2 border-dashed border-purple-200 dark:border-purple-800 rounded-lg bg-purple-50/30 dark:bg-purple-900/10">
-                {techniqueOptions.map((technique) => (
-                  <Card 
-                    key={technique} 
-                    className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                      formData.techniques.includes(technique) 
-                        ? 'border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/20 shadow-md' 
-                        : 'border hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800'
-                    }`}
-                    onClick={() => toggleArrayItem(formData.techniques, technique, 'techniques')}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <Checkbox
-                          checked={formData.techniques.includes(technique)}
-                          onChange={() => {}}
-                          className={`mt-1 ${formData.techniques.includes(technique) ? 'data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600' : ''}`}
-                        />
-                        <div className="flex-1">
-                          <h4 className="font-medium mb-1 flex items-center gap-2">
-                            <Zap className="w-4 h-4 text-yellow-500" />
-                            {technique}
-                          </h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
-                            {getTechniqueDescription(technique)}
-                          </p>
-                          <div className="mt-2 text-xs text-gray-500 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 p-2 rounded">
-                            <strong>Ideale per:</strong> {getTechniqueUseCase(technique)}
-                          </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+              <div className="space-y-6 p-4 border-2 border-dashed border-purple-200 dark:border-purple-800 rounded-lg bg-purple-50/30 dark:bg-purple-900/10">
+                {TECHNIQUE_CATEGORY_ORDER.map((category) => (
+                  <div key={category} className="space-y-3">
+                    <h4 className="text-sm font-semibold uppercase tracking-wide text-purple-700 dark:text-purple-300">
+                      {TECHNIQUE_CATEGORY_LABELS[category]}
+                    </h4>
+                    <div className="grid gap-4">
+                      {TECHNIQUES.filter((technique) => technique.category === category).map((technique) => {
+                        const isSelected = formData.techniques.includes(technique.id);
+                        const combinesWith = (technique.combinesWith ?? [])
+                          .map((id) => getTechnique(id)?.label)
+                          .filter((label): label is string => Boolean(label));
+                        return (
+                        <Card 
+                          key={technique.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isSelected}
+                          className={`cursor-pointer transition-all duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                            isSelected 
+                              ? 'border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/20 shadow-md' 
+                              : 'border hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800'
+                          }`}
+                          onClick={() => toggleArrayItem(formData.techniques, technique.id, 'techniques')}
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              toggleArrayItem(formData.techniques, technique.id, 'techniques');
+                            }
+                          }}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-3">
+                              <Checkbox
+                                checked={isSelected}
+                                onCheckedChange={() => toggleArrayItem(formData.techniques, technique.id, 'techniques')}
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label={technique.label}
+                                className={`mt-1 ${isSelected ? 'data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600' : ''}`}
+                              />
+                              <div className="flex-1">
+                                <h4 className="font-medium mb-1 flex items-center gap-2">
+                                  <Zap className="w-4 h-4 text-yellow-500" />
+                                  {technique.label}
+                                  {technique.requiresRuntime && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      Multi-step
+                                    </Badge>
+                                  )}
+                                </h4>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                  {technique.description}
+                                </p>
+                                <div className="mt-2 text-xs text-gray-500 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 p-2 rounded">
+                                  <strong>Ideale per:</strong> {technique.useCase}
+                                </div>
+                                {technique.tip && (
+                                  <p className="mt-2 text-xs font-medium italic text-purple-700 dark:text-purple-300 bg-purple-100/60 dark:bg-purple-900/30 p-2 rounded">
+                                    💡 {technique.tip}
+                                  </p>
+                                )}
+                                {combinesWith.length > 0 && (
+                                  <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                                    <strong>Combina con:</strong> {combinesWith.join(", ")}
+                                  </p>
+                                )}
+                                {technique.requiresRuntime && technique.runtimeNote && (
+                                  <p className="mt-2 text-xs italic text-amber-700 dark:text-amber-300">
+                                    {technique.runtimeNote}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
+
+            <Card className="border-2 border-purple-200 dark:border-purple-800 transition-colors duration-200">
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-purple-500" />
+                  Struttura del prompt
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                  Scegli come impaginare il prompt generato: testo semplice, delimitatori XML o Markdown.
+                </p>
+                <div
+                  role="group"
+                  aria-label="Struttura del prompt"
+                  className="flex flex-wrap gap-2"
+                >
+                  {promptStyleOptions.map((option) => (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      variant={formData.promptStyle === option.value ? "default" : "outline"}
+                      aria-pressed={formData.promptStyle === option.value}
+                      onClick={() =>
+                        setFormData((prev) => ({ ...prev, promptStyle: option.value }))
+                      }
+                    >
+                      {option.label}
+                    </Button>
+                  ))}
+                </div>
+
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  {promptStyleHelp.map((item) => {
+                    const isActive = formData.promptStyle === item.value;
+                    return (
+                      <div
+                        key={item.value}
+                        className={`rounded-lg border p-3 text-sm transition-colors ${
+                          isActive
+                            ? "border-purple-400 bg-purple-50 dark:border-purple-500 dark:bg-purple-900/30"
+                            : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+                        }`}
+                      >
+                        <p className="font-medium flex flex-wrap items-center gap-2">
+                          {item.title}
+                          {isActive && (
+                            <span className="text-xs font-normal text-purple-700 dark:text-purple-300">
+                              (selezionata)
+                            </span>
+                          )}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-700 dark:text-gray-300">
+                          <strong>Quando usarla:</strong> {item.when}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-700 dark:text-gray-300">
+                          <strong>Pro:</strong> {item.pro}
+                        </p>
+                        <p className="text-xs text-gray-700 dark:text-gray-300">
+                          <strong>Contro:</strong> {item.contro}
+                        </p>
+                        <pre
+                          aria-label={item.exampleLabel}
+                          className="mt-2 overflow-x-auto rounded bg-gray-100 p-2 text-xs text-gray-800 dark:bg-gray-900 dark:text-gray-100"
+                        >
+                          <code>{item.example}</code>
+                        </pre>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+                  Se il modello ignora le sezioni → passa a XML. Se l'output va pubblicato o riletto da umani → Markdown.
+                </p>
+              </CardContent>
+            </Card>
 
             <Card className="bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border-green-200 dark:border-green-800 transition-colors duration-200">
               <CardContent className="p-4">
@@ -1133,20 +1332,30 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                   <Lightbulb className="w-5 h-5" />
                   💡 Combinazioni Efficaci
                 </h4>
-                <div className="grid md:grid-cols-2 gap-4 text-sm">
+                <div className="grid md:grid-cols-3 gap-4 text-sm">
                   <div>
-                    <p><strong>🧮 Problemi Complessi:</strong></p>
-                    <p className="text-green-700 dark:text-green-300">Chain-of-Thought + Step-by-Step</p>
-                    
-                    <p className="mt-2"><strong>📝 Contenuti Creativi:</strong></p>
-                    <p className="text-green-700 dark:text-green-300">Few-Shot + Role-Playing</p>
+                    <p><strong>🧠 Problemi complessi:</strong></p>
+                    <p className="text-green-700 dark:text-green-300">Step-back + Chain-of-Thought</p>
                   </div>
                   <div>
-                    <p><strong>📊 Analisi Accurate:</strong></p>
-                    <p className="text-green-700 dark:text-green-300">Self-Consistency + Generated Knowledge</p>
-                    
-                    <p className="mt-2"><strong>🎯 Compiti Nuovi:</strong></p>
-                    <p className="text-green-700 dark:text-green-300">Zero-Shot + Complexity-Based</p>
+                    <p><strong>🪜 Compiti lunghi:</strong></p>
+                    <p className="text-green-700 dark:text-green-300">Least-to-Most + Plan-and-Solve</p>
+                  </div>
+                  <div>
+                    <p><strong>✅ Massima accuratezza:</strong></p>
+                    <p className="text-green-700 dark:text-green-300">Chain-of-Verification + Self-Refine</p>
+                  </div>
+                  <div>
+                    <p><strong>🤖 Output per software:</strong></p>
+                    <p className="text-green-700 dark:text-green-300">Output JSON strutturato + Guardrail e divieti espliciti</p>
+                  </div>
+                  <div>
+                    <p><strong>📚 Dati incerti o fonti esterne:</strong></p>
+                    <p className="text-green-700 dark:text-green-300">Grounding anti-allucinazione + Retrieval Augmented (multi-step)</p>
+                  </div>
+                  <div>
+                    <p><strong>🎨 Contenuti creativi:</strong></p>
+                    <p className="text-green-700 dark:text-green-300">Few-Shot + Role-Playing</p>
                   </div>
                 </div>
               </CardContent>
@@ -1332,9 +1541,10 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
               
               <div className="space-y-3 p-4 border-2 border-dashed border-green-200 dark:border-green-800 rounded-lg bg-green-50/30 dark:bg-green-900/10">
                 {formData.verificationChecks.map((check, index) => (
-                  <div key={index} className="flex items-center gap-3 p-3 border-2 rounded-lg bg-white dark:bg-gray-800 transition-all duration-200 hover:border-green-300 dark:hover:border-green-700 group">
+                  <div key={checkIds[index] ?? `check-${index}`} className="flex items-center gap-3 p-3 border-2 rounded-lg bg-white dark:bg-gray-800 transition-all duration-200 hover:border-green-300 dark:hover:border-green-700 group">
                     <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
                     <input
+                      aria-label={`Verifica ${index + 1}`}
                       className="flex-1 bg-transparent border-none outline-none text-gray-900 dark:text-gray-100 focus:ring-0"
                       value={check}
                       onChange={(e) => {
@@ -1495,8 +1705,11 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <pre className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-gray-900 p-4 rounded border max-h-96 overflow-y-auto transition-colors duration-200">
-                  {generatePromptText()}
+                <pre
+                  aria-label="Prompt generato completo"
+                  className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-gray-900 p-4 rounded border max-h-96 overflow-y-auto transition-colors duration-200"
+                >
+                  {promptText}
                 </pre>
               </CardContent>
             </Card>
@@ -1510,8 +1723,11 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
+                  <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
+                    Struttura consigliata: Testo per chat generiche, XML per Claude e prompt complessi, Markdown per documenti da pubblicare.
+                  </p>
                   <ExportOptions
-                    prompt={generatePromptText()}
+                    prompt={promptText}
                     formData={formData}
                   />
                 </CardContent>
@@ -1536,12 +1752,28 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                   <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
                     <VersionManager
                       currentFormData={formData}
-                      onLoadVersion={(data) => setFormData(data)}
+                      refreshToken={libraryVersion}
+                      onLoadVersion={(data) =>
+                        setFormData({
+                          ...EMPTY_FORM_DATA,
+                          ...data,
+                          promptStyle: data.promptStyle ?? "plain",
+                        })
+                      }
                     />
                   </div>
                 </CardContent>
               </Card>
             </div>
+
+            {selectedRuntimeTechniques.length > 0 && (
+              <div
+                role="status"
+                className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200"
+              >
+                ⚠️ Tecniche Multi-step selezionate: {selectedRuntimeTechniques.map((technique) => technique.label).join(", ")}. Il prompt contiene la loro emulazione in una sola risposta; per il comportamento reale servono più chiamate al modello (campionamenti, ricerca ad albero o documenti da recuperare).
+              </div>
+            )}
 
             <Card className="bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-900/20 dark:to-orange-900/20 border-yellow-200 dark:border-yellow-800 transition-colors duration-200">
               <CardContent className="p-6">
@@ -1550,19 +1782,29 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
                   🎯 Prossimi Passi Suggeriti
                 </h4>
                 <div className="grid md:grid-cols-2 gap-4 text-sm">
-                  <div className="space-y-2">
-                    <p><strong>🧪 Testa il Prompt:</strong></p>
-                    <p className="text-yellow-700 dark:text-yellow-300">Prova il prompt con diversi input per verificarne l'efficacia</p>
-                    
-                    <p><strong>📊 Analizza i Risultati:</strong></p>
-                    <p className="text-yellow-700 dark:text-yellow-300">Valuta la qualità degli output e identifica aree di miglioramento</p>
+                  <div>
+                    <p><strong>🧪 Testa il prompt:</strong></p>
+                    <p className="text-yellow-700 dark:text-yellow-300">Provalo su 2-3 input diversi, non solo quello di esempio</p>
                   </div>
-                  <div className="space-y-2">
-                    <p><strong>🔄 Itera e Migliora:</strong></p>
-                    <p className="text-yellow-700 dark:text-yellow-300">Affina il prompt basandoti sui risultati ottenuti</p>
-                    
-                    <p><strong>📚 Salva le Versioni:</strong></p>
-                    <p className="text-yellow-700 dark:text-yellow-300">Mantieni una libreria di prompt testati e funzionanti</p>
+                  <div>
+                    <p><strong>🧱 Scegli la struttura:</strong></p>
+                    <p className="text-yellow-700 dark:text-yellow-300">Testo per chat generiche, XML per modelli che seguono bene i tag, Markdown per documenti leggibili</p>
+                  </div>
+                  <div>
+                    <p><strong>🎯 Sfrutta le istruzioni operative:</strong></p>
+                    <p className="text-yellow-700 dark:text-yellow-300">Le tecniche selezionate ora iniettano istruzioni reali, non solo etichette</p>
+                  </div>
+                  <div>
+                    <p><strong>📎 Aggiungi esempi (few-shot):</strong></p>
+                    <p className="text-yellow-700 dark:text-yellow-300">1-3 coppie input/output migliorano formato e stile</p>
+                  </div>
+                  <div>
+                    <p><strong>🔬 Confronta varianti:</strong></p>
+                    <p className="text-yellow-700 dark:text-yellow-300">Salva due versioni e confronta gli output (A/B manuale)</p>
+                  </div>
+                  <div>
+                    <p><strong>📚 Salva e versiona:</strong></p>
+                    <p className="text-yellow-700 dark:text-yellow-300">Mantieni una libreria di prompt testati</p>
                   </div>
                 </div>
               </CardContent>
@@ -1575,38 +1817,9 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
     }
   };
 
-  // Funzioni helper per le descrizioni delle tecniche
-  const getTechniqueDescription = (technique: string): string => {
-    const descriptions: Record<string, string> = {
-      "Chain-of-Thought": "L'IA mostra il ragionamento passo-passo, migliorando la logica e riducendo errori",
-      "Few-Shot": "Fornisce esempi specifici per guidare l'IA verso il formato e stile desiderato",
-      "Zero-Shot": "L'IA lavora senza esempi, basandosi solo sulle istruzioni fornite",
-      "Role-Playing": "L'IA assume un ruolo specifico per rispondere con expertise e prospettiva appropriate",
-      "Self-Consistency": "Genera multiple risposte e seleziona la più coerente per maggiore accuratezza",
-      "Generated Knowledge": "L'IA genera prima conoscenza rilevante, poi la usa per rispondere",
-      "Complexity-Based": "Adatta la complessità della risposta al livello richiesto dal compito",
-      "Tree of Thoughts": "Esplora multiple linee di ragionamento prima di scegliere la migliore",
-      "Retrieval Augmented": "Combina conoscenza interna con informazioni esterne recuperate",
-      "Step-by-Step": "Suddivide compiti complessi in passaggi sequenziali e gestibili"
-    };
-    return descriptions[technique] || "Tecnica avanzata di prompting";
-  };
-
-  const getTechniqueUseCase = (technique: string): string => {
-    const useCases: Record<string, string> = {
-      "Chain-of-Thought": "Problemi matematici, analisi logiche, decisioni complesse",
-      "Few-Shot": "Formati specifici, stili creativi, compiti con esempi chiari",
-      "Zero-Shot": "Compiti generali, quando non hai esempi disponibili",
-      "Role-Playing": "Consulenze, expertise specifiche, prospettive particolari",
-      "Self-Consistency": "Compiti critici dove l'accuratezza è fondamentale",
-      "Generated Knowledge": "Ricerca, analisi approfondite, contenuti informativi",
-      "Complexity-Based": "Adattamento a diversi livelli di audience",
-      "Tree of Thoughts": "Pianificazione strategica, problem solving creativo",
-      "Retrieval Augmented": "Informazioni aggiornate, dati specifici",
-      "Step-by-Step": "Tutorial, guide, processi complessi"
-    };
-    return useCases[technique] || "Vari casi d'uso";
-  };
+  const selectedRuntimeTechniques = formData.techniques
+    .map((id) => getTechnique(id))
+    .filter((technique): technique is Technique => Boolean(technique) && technique.requiresRuntime);
 
   const isPreviewVisible = showPreview && currentStep < steps.length;
 
@@ -1615,6 +1828,7 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
       {showTemplateSelector && (
         <Dialog open={showTemplateSelector} onOpenChange={setShowTemplateSelector}>
           <DialogContent className="max-w-7xl max-h-[90vh] overflow-hidden p-0">
+            <DialogTitle className="sr-only">Scegli un Template</DialogTitle>
             <TemplateSelector
               onSelectTemplate={handleSelectTemplate}
               onClose={() => setShowTemplateSelector(false)}
@@ -1647,6 +1861,20 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
         </div>
       </div>
 
+      {draftSavedAt && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
+          <span>💾 Bozza salvata automaticamente alle {draftSavedAt}</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={resetWizard}
+            className="h-7 px-2 text-xs"
+          >
+            Scarta bozza
+          </Button>
+        </div>
+      )}
+
       {/* Pulsanti di navigazione superiori */}
       <div className="mb-6">
         <NavigationButtons />
@@ -1663,7 +1891,7 @@ Ora procedi con il compito richiesto, tenendo conto di tutte le indicazioni forn
         {/* Colonna Anteprima */}
         {isPreviewVisible && (
           <div className="hidden lg:block lg:col-span-1">
-            <PromptPreview promptText={generatePromptText()} />
+            <PromptPreview promptText={promptText} />
           </div>
         )}
       </div>

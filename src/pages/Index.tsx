@@ -1,6 +1,5 @@
 import { PromptGeneratorWizard } from "@/components/PromptGeneratorWizard";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Button } from "@/components/ui/button";
 
 const Index = () => {
   return (
@@ -9,16 +8,9 @@ const Index = () => {
       <div className="border-b border-gray-200 bg-white dark:bg-black dark:border-gray-800 transition-colors duration-200">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <img 
-                src="https://www.ricca-it.com/static/static/assets/riccait-logo.png" 
-                alt="Ricca-IT Logo" 
-                className="h-8 w-auto"
-              />
-              <h1 className="text-xl font-bold text-black dark:text-white">
-                Arianna Prompt Generator
-              </h1>
-            </div>
+            <h1 className="text-xl font-bold text-black dark:text-white">
+              Prompt Generator Wizard
+            </h1>
             <ThemeToggle />
           </div>
         </div>

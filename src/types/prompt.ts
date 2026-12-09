@@ -14,6 +14,7 @@ export interface FormData {
   stopSequences: string;
   topP: number;
   techniques: string[];
+  promptStyle: "plain" | "xml" | "markdown";
   exampleInput: string;
   exampleOutput: string;
   verificationChecks: string[];
@@ -22,6 +23,34 @@ export interface FormData {
     value: string;
   }>;
 }
+
+export const EMPTY_FORM_DATA: FormData = {
+  role: "",
+  context: "",
+  task: "",
+  format: [],
+  style: [],
+  tone: [],
+  length: "",
+  mustInclude: "",
+  avoid: "",
+  consider: "",
+  temperature: 0.7,
+  maxTokens: 1000,
+  stopSequences: "",
+  topP: 1,
+  techniques: [],
+  promptStyle: "plain",
+  exampleInput: "",
+  exampleOutput: "",
+  verificationChecks: [
+    "Hai compreso il testo/compito",
+    "Hai rispettato vincoli e formato output",
+    "Il risultato è coerente e pulito",
+    "Non ci sono errori o allucinazioni",
+  ],
+  customFields: [],
+};
 
 export interface SavedPrompt {
   id: string;

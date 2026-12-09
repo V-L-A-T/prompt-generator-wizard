@@ -79,8 +79,17 @@ export const TemplateSelector = ({ onSelectTemplate, onClose }: TemplateSelector
         {filteredTemplates.map(template => (
           <Card
             key={template.id}
-            className="cursor-pointer hover:shadow-md transition-shadow border-2 hover:border-blue-200 dark:hover:border-blue-800"
+            role="button"
+            tabIndex={0}
+            className="cursor-pointer hover:shadow-md transition-shadow border-2 hover:border-blue-200 dark:hover:border-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             onClick={() => handleSelectTemplate(template)}
+            onKeyDown={(e) => {
+              if (e.target !== e.currentTarget) return;
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSelectTemplate(template);
+              }
+            }}
           >
             <CardHeader className="pb-3">
               <div className="flex items-center gap-3">

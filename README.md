@@ -1,210 +1,118 @@
-# 🧠 Prompt Generator Wizard
+# Prompt Generator Wizard
 
-Un wizard interattivo e professionale per creare prompt ottimizzati per l'intelligenza artificiale, utilizzando tecniche avanzate di prompting per ottenere risultati superiori.
+Wizard interattivo per costruire prompt ottimizzati per i modelli linguistici: 9 step guidati, 19 tecniche di prompting, libreria locale ed export in testo, JSON e Markdown.
 
-![Prompt Generator Wizard](https://img.shields.io/badge/React-18.3.1-blue?logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.5.3-blue?logo=typescript)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4.11-blue?logo=tailwindcss)
-![Vite](https://img.shields.io/badge/Vite-6.3.4-purple?logo=vite)
+![React](https://img.shields.io/badge/React-18.3.1-blue?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.5-blue?logo=typescript)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-blue?logo=tailwindcss)
+![Vite](https://img.shields.io/badge/Vite-6.3-purple?logo=vite)
 
-## ✨ Caratteristiche Principali
+## Caratteristiche
 
-### 🎯 **Wizard Guidato in 9 Step**
-- **Ruolo & Contesto**: Definisci expertise e ambiente operativo
-- **Compito & Formato**: Specifica obiettivi e struttura output
-- **Stile & Tono**: Personalizza comunicazione e linguaggio
-- **Vincoli**: Imposta requisiti e limitazioni
-- **Parametri Modello**: Configura temperature, tokens, Top P
-- **Tecniche Avanzate**: Applica 10+ tecniche di prompting
-- **Esempi**: Fornisci input/output di riferimento
-- **Verifica**: Crea checklist di controllo qualità
-- **Export**: Genera e condividi il prompt finale
+### Wizard in 9 step
+1. **Ruolo & Contesto** — expertise del modello e scenario operativo
+2. **Compito & Formato** — obiettivo e struttura dell'output
+3. **Stile & Tono** — registro comunicativo
+4. **Vincoli** — lunghezza, elementi obbligatori, divieti
+5. **Parametri Modello** — temperature, max token, Top P, stop sequences
+6. **Tecniche** — 19 tecniche di prompting con istruzioni reali
+7. **Esempi** — coppie input/output (few-shot)
+8. **Verifica** — checklist di autovalutazione
+9. **Export** — anteprima, copia, download, libreria
 
-### 🎨 **Template Predefiniti**
-- 📧 **Email Marketing**: Campagne efficaci e coinvolgenti
-- ✍️ **Content Creation**: Blog post e contenuti web
-- 📊 **Data Analysis**: Report e analisi dati
-- 📱 **Social Media**: Post ottimizzati per engagement
-- 📚 **Technical Writing**: Documentazione e guide
-- 🎧 **Customer Support**: Risposte di supporto clienti
+### Tecniche di prompting incluse
+19 tecniche raggruppate in quattro categorie:
 
-### ⚡ **Tecniche Avanzate di Prompting**
-- **Chain-of-Thought**: Ragionamento passo-passo
-- **Few-Shot**: Apprendimento da esempi
-- **Role-Playing**: Assunzione di ruoli specifici
-- **Self-Consistency**: Verifica coerenza multipla
-- **Generated Knowledge**: Generazione conoscenza preliminare
-- **Tree of Thoughts**: Esplorazione percorsi multipli
-- E molte altre...
+- **Ragionamento**: Chain-of-Thought, Step-by-Step, Step-back, Least-to-Most, Plan-and-Solve, Complexity-Based
+- **Struttura**: Few-Shot, Zero-Shot, Role-Playing, Output JSON strutturato
+- **Qualità**: Self-Refine, Chain-of-Verification, Generated Knowledge, Grounding anti-allucinazione, Guardrail e divieti espliciti, Calibrazione sull'audience
+- **Multi-step** (emulate nel prompt, richiedono più chiamate al modello per il comportamento reale): Self-Consistency, Tree of Thoughts, Retrieval Augmented
 
-### 🛠️ **Funzionalità Avanzate**
-- 🌙 **Dark/Light Mode**: Tema personalizzabile
-- 💾 **Libreria Prompt**: Salvataggio e gestione versioni
-- 📤 **Export Multipli**: Testo, JSON, Markdown
-- 🔍 **Ricerca Avanzata**: Filtri per categoria e tag
-- 📱 **Design Responsive**: Ottimizzato per tutti i dispositivi
-- ⚡ **Performance**: Caricamento veloce e fluido
+Ogni tecnica include un suggerimento d'uso e le combinazioni consigliate con le altre.
 
-## 📸 Screenshots
+### Struttura del prompt
+Il prompt generato può essere impaginato in tre modi, selezionabili nello step 6:
 
-### Wizard Guidato
-![Wizard Step 1](docs/images/step1-role-context.png)
-*Step 1: Definizione ruolo e contesto*
+| Struttura | Quando usarla |
+|---|---|
+| Testo semplice | chat generiche, modelli piccoli, prompt brevi |
+| Delimitatori XML | Claude e modelli che rispettano i tag, prompt lunghi, istruzioni ignorate |
+| Markdown | output da leggere o pubblicare, note, documentazione |
 
-### Template Selector
-![Template Selector](docs/images/template-selector.png)
-*Selezione template predefiniti*
+### Funzionalità
+- **Anteprima live** del prompt durante la compilazione
+- **Bozza automatica** in `localStorage` con ripresa dallo step in cui eri
+- **Libreria prompt** con ricerca, export JSON ed eliminazione con conferma
+- **Export** in testo, JSON completo (metadati + parametri) e Markdown
+- **Condivisione** nativa (Web Share) con fallback negli appunti
+- **Tema** chiaro/scuro/sistema
+- **Accessibilità**: etichette ARIA su controlli, slider e prompt generato
 
-### Prompt Finale
-![Final Prompt](docs/images/final-prompt.png)
-*Generazione prompt completo*
+Tutti i dati restano nel browser: nessun backend, nessuna chiamata di rete.
 
-## 🛠️ Installazione
+## Installazione
 
-### Prerequisiti
-- Node.js 18+ 
-- npm o yarn
-
-### Setup Locale
+Requisiti: Node.js 18+ e pnpm.
 
 ```bash
-# Clona il repository
 git clone https://github.com/V-L-A-T/prompt-generator-wizard.git
 cd prompt-generator-wizard
 
-# Installa le dipendenze
-npm install
-
-# Avvia il server di sviluppo
-npm run dev
-
-# Apri http://localhost:8080
+pnpm install
+pnpm dev          # http://localhost:8080
 ```
 
-### Build per Produzione
+### Script
+
+| Comando | Descrizione |
+|---|---|
+| `pnpm dev` | server di sviluppo su porta 8080 |
+| `pnpm typecheck` | controllo dei tipi (`tsc --noEmit`) |
+| `pnpm build` | typecheck + build di produzione in `dist/` |
+| `pnpm preview` | anteprima della build |
+| `pnpm lint` | ESLint |
+
+### Build Docker
 
 ```bash
-# Crea build ottimizzata
-npm run build
-
-# Preview build locale
-npm run preview
+docker build -f Dockerfile.apache -t prompt-generator-wizard .
+docker run -p 8080:80 prompt-generator-wizard
 ```
 
-## 🏗️ Architettura
+## Stack
 
-### Stack Tecnologico
-- **Frontend**: React 18 + TypeScript
-- **Styling**: Tailwind CSS + shadcn/ui
-- **Build Tool**: Vite
-- **State Management**: React Hooks
-- **Storage**: localStorage (client-side)
-- **Icons**: Lucide React
+- React 18 + TypeScript + Vite 6
+- Tailwind CSS + componenti shadcn/ui
+- localStorage per libreria e bozza
+- Lucide React per le icone
 
-### Struttura Progetto
 ```
 src/
-├── components/           # Componenti React
-│   ├── ui/              # Componenti UI base (shadcn)
-│   ├── PromptGeneratorWizard.tsx
-│   ├── TemplateSelector.tsx
+├── components/
 │   ├── ExportOptions.tsx
+│   ├── PromptGeneratorWizard.tsx
+│   ├── PromptPreview.tsx
+│   ├── TemplateSelector.tsx
+│   ├── ThemeToggle.tsx
 │   ├── VersionManager.tsx
-│   └── ThemeToggle.tsx
-├── data/                # Dati statici
-│   └── templates.ts     # Template predefiniti
-├── types/               # Definizioni TypeScript
-│   └── prompt.ts
-├── utils/               # Utility functions
-│   └── toast.ts
-├── pages/               # Pagine dell'app
-│   └── Index.tsx
-└── hooks/               # Custom hooks
-    └── use-mobile.tsx
+│   └── ui/
+├── data/
+│   ├── techniques.ts        # 19 tecniche di prompting
+│   └── templates.ts         # 6 template predefiniti
+├── lib/
+│   ├── clipboard.ts         # copia con fallback
+│   ├── draft.ts             # bozza automatica versionata
+│   ├── prompt.ts            # builder del prompt
+│   └── utils.ts
+├── pages/
+├── types/
+└── utils/
 ```
 
-## 🎯 Casi d'Uso
+## Licenza
 
-### 📧 Marketing & Comunicazione
-- Email campaigns e newsletter
-- Copy per landing page
-- Post social media
-- Comunicati stampa
+MIT — vedi [LICENSE](LICENSE).
 
-### 📊 Business & Analytics
-- Report di analisi dati
-- Presentazioni executive
-- Ricerche di mercato
-- KPI dashboards
+## Autore
 
-### 🔧 Sviluppo & Documentazione
-- Guide tecniche
-- API documentation
-- Tutorial step-by-step
-- Code reviews
-
-### 🎓 Educazione & Training
-- Materiali didattici
-- Quiz e valutazioni
-- Corsi online
-- Manuali formativi
-
-## 🤝 Contribuire
-
-Contributi, issues e feature requests sono benvenuti!
-
-### Come Contribuire
-
-1. **Fork** il progetto
-2. **Crea** un branch per la tua feature (`git checkout -b feature/AmazingFeature`)
-3. **Commit** le tue modifiche (`git commit -m 'Add some AmazingFeature'`)
-4. **Push** al branch (`git push origin feature/AmazingFeature`)
-5. **Apri** una Pull Request
-
-### Linee Guida
-
-- Segui le convenzioni di codice esistenti
-- Aggiungi test per nuove funzionalità
-- Aggiorna la documentazione se necessario
-- Usa commit messages descrittivi
-
-## 📝 Licenza
-
-Questo progetto è rilasciato sotto licenza MIT. Vedi il file [LICENSE](LICENSE) per i dettagli.
-
-## 👥 Autore
-
-- **Valentino La Terra** - *Full Stack Developer & AI Enthusiast* - [@V-L-A-T](https://github.com/V-L-A-T)
-- 💼 LinkedIn: [Valentino La Terra](https://www.linkedin.com/in/valentino-la-terra/)
-- 🌐 Portfolio: [V-L-A-T.dev](https://V-L-A-T.dev)
-
-## 🙏 Ringraziamenti
-
-- [shadcn/ui](https://ui.shadcn.com/) per i componenti UI
-- [Tailwind CSS](https://tailwindcss.com/) per il sistema di styling
-- [Lucide](https://lucide.dev/) per le icone
-- [Vite](https://vitejs.dev/) per il build tool
-- [Vercel](https://vercel.com/) per l'hosting
-
-## 📞 Supporto
-
-- 📧 Email: valentino.laterra@gmail.com
-- 💼 LinkedIn: [Valentino La Terra](https://www.linkedin.com/in/valentino-la-terra/)
-- 🐛 Issues: [GitHub Issues](https://github.com/V-L-A-T/prompt-generator-wizard/issues)
-- 🌐 Portfolio: [V-L-A-T.dev](https://V-L-A-T.dev)
-
-## 🔗 Link Utili
-
-- [Documentazione Completa](docs/)
-- [Guida Contributi](docs/CONTRIBUTING.md)
-- [Guida Deployment](docs/DEPLOYMENT.md)
-
----
-
-<div align="center">
-
-**[⭐ Metti una stella se ti piace il progetto!](https://github.com/V-L-A-T/prompt-generator-wizard)**
-
-Made with ❤️ by [Valentino La Terra](https://github.com/V-L-A-T)
-
-</div>
+Valentino La Terra — [@V-L-A-T](https://github.com/V-L-A-T)

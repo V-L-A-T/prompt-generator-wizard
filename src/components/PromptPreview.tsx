@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Copy, Check, FileText } from "lucide-react";
 import { showSuccess, showError } from "@/utils/toast";
+import { copyText } from "@/lib/clipboard";
 
 interface PromptPreviewProps {
   promptText: string;
@@ -12,12 +13,12 @@ export const PromptPreview = ({ promptText }: PromptPreviewProps) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(promptText);
+    const success = await copyText(promptText);
+    if (success) {
       setCopied(true);
       showSuccess("Prompt copiato negli appunti!");
       setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
+    } else {
       showError("Errore durante la copia negli appunti");
     }
   };
@@ -51,7 +52,10 @@ export const PromptPreview = ({ promptText }: PromptPreviewProps) => {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <pre className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 p-4 rounded-md border max-h-[60vh] overflow-y-auto">
+        <pre
+          aria-label="Anteprima del prompt generato"
+          className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 p-4 rounded-md border max-h-[60vh] overflow-y-auto"
+        >
           {promptText}
         </pre>
       </CardContent>
