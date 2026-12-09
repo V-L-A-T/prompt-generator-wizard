@@ -168,17 +168,6 @@ Contributi, issues e feature requests sono benvenuti!
 - Aggiorna la documentazione se necessario
 - Usa commit messages descrittivi
 
-### Roadmap
-
-- [ ] 🔐 Autenticazione utenti
-- [ ] ☁️ Sincronizzazione cloud
-- [ ] 🤖 Integrazione API AI
-- [ ] 📊 Analytics e metriche
-- [ ] 🌍 Internazionalizzazione
-- [ ] 📱 App mobile
-- [ ] 🔌 Plugin per editor
-- [ ] 🎨 Temi personalizzati
-
 ## 📝 Licenza
 
 Questo progetto è rilasciato sotto licenza MIT. Vedi il file [LICENSE](LICENSE) per i dettagli.
