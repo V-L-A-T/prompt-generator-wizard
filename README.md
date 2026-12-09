@@ -83,6 +83,7 @@ docker run -p 8080:80 prompt-generator-wizard
 
 | Documento | Contenuto |
 |---|---|
+| [`docs/TECNICHE.md`](docs/TECNICHE.md) | guida dettagliata delle 19 tecniche: cosa fa, quando usarla, frammento esatto iniettato nel prompt, esempio, combinazioni, trappole, mappa di scelta rapida e come aggiungerne una nuova |
 | [`docs/IMPLEMENTAZIONI.md`](docs/IMPLEMENTAZIONI.md) | dettaglio tecnico di ogni modifica: bugfix, catalogo tecniche, strutture del prompt, suggerimenti ed esempi, quick win (inclusa la gestione della condivisione annullata), pulizia di file e dipendenze, compatibilità dello storage, debiti noti |
 | [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md) | dati reali dei test: comandi eseguiti con output, verifiche runtime in browser, non-regressione dell'output (564 caratteri identici), export patch/bundle, esiti delle verifiche indipendenti |
 
@@ -116,6 +117,7 @@ src/
 └── utils/
 
 docs/
+├── TECNICHE.md              # guida dettagliata delle 19 tecniche
 ├── IMPLEMENTAZIONI.md       # dettaglio tecnico delle modifiche
 └── TEST-REPORT.md           # dati reali dei test
 ```

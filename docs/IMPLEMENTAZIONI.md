@@ -5,9 +5,9 @@ Documentazione tecnica delle modifiche applicate al repo
 
 | Voce | Valore |
 |---|---|
-| Base | `aeac4e1` — *Remove non-existent demo link from README* (branch `main`) |
+| Base | `bdd541d` — *docs: remove outdated roadmap section from README* (branch `main`) |
 | Branch | `improvements/tecniche-esempi-quickwin` |
-| Ampiezza | 4 file nuovi, 15 modificati, 41 eliminati |
+| Ampiezza | 7 file nuovi (4 sorgente + 3 documenti), 15 modificati, 41 eliminati |
 | Dipendenze | 49 → 18 (31 rimosse, 0 aggiunte) |
 | Verifica | `tsc` e `eslint` puliti, test runtime in browser (vedi `docs/TEST-REPORT.md`) |
 
@@ -93,6 +93,9 @@ return `${index + 1}. ${technique.fragment}${runtimeNote}`;
 Nello step 6 le tecniche sono raggruppate per categoria, con badge e avviso
 condizionato (`role="status"`) che appare solo se è selezionata almeno una tecnica
 multi-step.
+
+Per il dettaglio tecnica per tecnica (cosa fa, quando usarla, frammento esatto,
+esempio, combinazioni, errori comuni) vedi [`docs/TECNICHE.md`](TECNICHE.md).
 
 ---
 
@@ -363,22 +366,41 @@ con `["Few-Shot", "Role-Playing"]` continua a risolversi correttamente
 | `clipboard.ts` non gestisce `document.body` nullo | scenario teorico (script in `<head>` prima del body) | non raggiungibile nell'app reale |
 | Markdown export usa `'Non specificato'` nei metadati | cosmetico, non riguarda il prompt | il *prompt* non contiene mai segnaposto |
 | `pnpm build` non eseguito in fase di sviluppo | nessun `dist/` verificato | eseguito solo `typecheck`; la build Docker resta da provare |
-| Nessun commit su `main` | il lavoro vive su branch | vedi istruzioni nel `README.md` dell'export |
+| Branch pubblicato | il lavoro vive su branch, non su `main` | `main` ha solo la rimozione della Roadmap; istruzioni nel `README.md` dell'export |
 
 ---
 
 ## 8. Riproduzione
 
 ```bash
-git clone https://github.com/V-L-A-T/prompt-generator-wizard.git
+git -c core.autocrlf=false clone https://github.com/V-L-A-T/prompt-generator-wizard.git
 cd prompt-generator-wizard
-git checkout -b improvements aeac4e1     # base dichiarata
-git am 0001-*.patch                      # oppure: git fetch <bundle> improvements:improvements
+git checkout -b improvements main          # base: bdd541d
+git -c core.autocrlf=false apply --whitespace=nowarn 0001-*.patch 0002-*.patch 0003-*.patch
+git -c core.autocrlf=false add -A
+git -c core.autocrlf=false commit -m "Improve prompting techniques, prompt structure and wizard UX"
 pnpm install
 pnpm typecheck
 pnpm lint
 pnpm dev                                 # http://localhost:8080
 ```
+
+> **Nota sui fine riga.** Il repository memorizza i file con **CRLF**. Con
+> `-c core.autocrlf=false` su clone, `apply` e `commit` l'albero risultante è
+> **byte-identico** al branch (verificato: `git diff --stat FETCH_HEAD HEAD` vuoto).
+> Con `autocrlf=true` il contenuto è identico ma 6 file differiscono nei fine riga
+> (`--ignore-cr-at-eol` → nessuna differenza).
+>
+> Le patch vanno applicate con `git apply` (verificato, exit 0) e **non** con `git am`,
+> che passa dall'indice e rifiuta i file con terminazioni miste
+> (`error: patch failed: Dockerfile.apache:1` → `patch does not apply`, exit `128`).
+> In alternativa si usa il bundle, verificato con `git bundle verify` → *is okay*.
+>
+> **Non applicare le patch due volte.** Su un albero già patchato `git apply`
+> restituisce ~60 errori (`error: patch failed: src/components/TemplateSelector.tsx:79`,
+> `src/pages/Index.tsx:1`, …). È il sintomo di un clone non pulito o di patch già
+> applicate: prima di iniziare, `git status --porcelain` deve essere vuoto e
+> `git log -1 --oneline` deve mostrare `bdd541d`.
 
 Checklist funzionale rapida (dettaglio e output in `docs/TEST-REPORT.md`):
 

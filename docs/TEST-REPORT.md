@@ -9,8 +9,8 @@ sulla copia locale del progetto. Nessun valore è stimato.
 | Sistema | Windows 11 Pro |
 | Node / pnpm | `v22.23.2` / `10.10.0` |
 | Browser dei test runtime | Chromium headless (desktop app) su `http://localhost:8080` |
-| Commit verificato | `a9b959f` su `improvements/tecniche-esempi-quickwin` |
-| Base | `aeac4e1` (`main`) |
+| Commit verificato | branch `improvements/tecniche-esempi-quickwin` (3 commit sopra `main`) |
+| Base | `bdd541d` (`main`) |
 
 ---
 
@@ -135,30 +135,50 @@ per il debito residuo (`instanceof Error` → `error?.name`).
 
 | Controllo | Output reale |
 |---|---|
-| File eliminati vs `aeac4e1` | **41** (`37` in `src/components/ui` + `Footer.tsx` + `App.css` + `hooks/use-toast.ts` + `hooks/use-mobile.tsx`) |
+| File eliminati vs `bdd541d` | **41** (`37` in `src/components/ui` + `Footer.tsx` + `App.css` + `hooks/use-toast.ts` + `hooks/use-mobile.tsx`) |
 | Riferimenti residui ai file eliminati | **0** |
-| File aggiunti | `src/data/techniques.ts`, `src/lib/clipboard.ts`, `src/lib/draft.ts`, `src/lib/prompt.ts` |
+| File aggiunti | 7: `src/data/techniques.ts`, `src/lib/clipboard.ts`, `src/lib/draft.ts`, `src/lib/prompt.ts`, `docs/TECNICHE.md`, `docs/IMPLEMENTAZIONI.md`, `docs/TEST-REPORT.md` |
 | File modificati | 15 |
 | Dipendenze | 49 → 18: **31 rimosse**, **0 aggiunte** |
 | `git status` prima del commit | 4 file `??`, nessun `dist/` |
-| Commit | `a9b959f` — *Improve prompting techniques, prompt structure and wizard UX* |
+| Commit | tre commit sul branch: feature principale + documentazione (vedi `git log`) |
+| Fine riga | CRLF conservato come nel repo: i conteggi reali sono 63 file, +2598 / −5938 (con blob LF il diff appariva gonfiato a +5023 / −9531) |
 | Working tree dopo il commit | pulito (`DIRTY=0`) |
 
 ---
 
 ## 9. Verifica dell'export (patch e bundle)
 
-Eseguita su un clone temporaneo del repo, ripartendo dalla base dichiarata:
+L'export contiene **3 patch** (una per commit) e un bundle, tutti generati da
+`bdd541d..HEAD`. Verifica eseguita su clone pulito dal repo remoto:
 
 | Comando | Output reale |
 |---|---|
-| `git clone <repo> $tmp && git checkout aeac4e1` | `BASE=aeac4e1` |
-| `git apply --check 0001-*.patch` | `PATCH_CHECK_EXIT=0` |
-| `git fetch <bundle> improvements:from-bundle` | `FETCH_EXIT=0` |
-| `git log --oneline -1 from-bundle` | `a9b959f Improve prompting techniques, prompt structure and wizard UX` |
-| `git diff --stat aeac4e1 from-bundle` | `60 files changed, 5023 insertions(+), 9531 deletions(-)` |
+| `git clone <repo> $tmp` | `BASE=bdd541d` |
+| `git -c core.autocrlf=false apply --whitespace=nowarn 0001-*.patch` | exit `0` |
+| `git -c core.autocrlf=false apply --whitespace=nowarn 0002-*.patch` | exit `0` |
+| `git -c core.autocrlf=false apply --whitespace=nowarn 0003-*.patch` | exit `0` |
+| `git -c core.autocrlf=false add -A` + `commit` | exit `0` |
+| `git diff --stat FETCH_HEAD HEAD` | vuoto → `IDENTICAL_TREE=True` (albero `ad69449…`, vedi README dell'export) |
 | `git bundle verify` | `is okay` |
-| Pulizia temp | `TMP_CLEANED=True` |
+| `docs/` dopo l'applicazione | `TECNICHE.md`, `IMPLEMENTAZIONI.md`, `TEST-REPORT.md` |
+
+Ripetuta 4 volte su clone nuovo (apply in un'unica invocazione e una patch alla volta,
+`autocrlf=false` e default): sempre exit `0`. Riapplicando le patch su un albero già
+patchato si ottengono invece ~60 `patch failed` (es. `TemplateSelector.tsx:79`,
+`src/pages/Index.tsx:1`): è il sintomo della doppia applicazione, non un difetto delle
+patch.
+
+**Perché `-c core.autocrlf=false`.** Il repository memorizza i file con **CRLF**.
+Se il clone lavora con `core.autocrlf=true` (default su Windows), `git add`
+normalizza a LF e il commit risultante differisce dal branch solo nei fine riga
+(6 file, `--ignore-cr-at-eol` → nessuna differenza). Con `autocrlf=false` su
+clone, `apply` e `commit`, l'albero è **byte-identico**.
+
+**Perché non `git am`.** `git am` applica passando dall'indice e rifiuta i file
+con terminazioni miste: `error: patch failed: Dockerfile.apache:1` / `README.md:1`
+/ `index.html:1` → `patch does not apply`, exit `128`. `git apply` va a buon fine
+(exit `0`) perché scrive il contenuto così com'è nel patch.
 
 ---
 
