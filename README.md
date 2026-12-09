@@ -79,6 +79,13 @@ docker build -f Dockerfile.apache -t prompt-generator-wizard .
 docker run -p 8080:80 prompt-generator-wizard
 ```
 
+## Documentazione
+
+| Documento | Contenuto |
+|---|---|
+| [`docs/IMPLEMENTAZIONI.md`](docs/IMPLEMENTAZIONI.md) | dettaglio tecnico di ogni modifica: bugfix, catalogo tecniche, strutture del prompt, suggerimenti ed esempi, quick win (inclusa la gestione della condivisione annullata), pulizia di file e dipendenze, compatibilità dello storage, debiti noti |
+| [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md) | dati reali dei test: comandi eseguiti con output, verifiche runtime in browser, non-regressione dell'output (564 caratteri identici), export patch/bundle, esiti delle verifiche indipendenti |
+
 ## Stack
 
 - React 18 + TypeScript + Vite 6
@@ -107,6 +114,10 @@ src/
 ├── pages/
 ├── types/
 └── utils/
+
+docs/
+├── IMPLEMENTAZIONI.md       # dettaglio tecnico delle modifiche
+└── TEST-REPORT.md           # dati reali dei test
 ```
 
 ## Licenza
